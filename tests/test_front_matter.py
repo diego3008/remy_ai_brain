@@ -1,13 +1,6 @@
-import sys
-from pathlib import Path
-
 import pytest
 
-# scripts/ is not a package; make check_docs importable. (The plan moves this
-# into tests/conftest.py once more test files need it.)
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-
-from check_docs import FrontMatterError, parse_front_matter  # noqa: E402
+from check_docs import FrontMatterError, parse_front_matter
 
 
 def test_scalars_and_list():
