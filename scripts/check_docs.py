@@ -3,12 +3,23 @@
 Stdlib only; run with `uv run scripts/check_docs.py`.
 """
 
+import argparse
+import os
 import re
 import subprocess
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
 _COMMENT = re.compile(r"(^|\s)#.*$")
+
+# project -> (environment variable that overrides the repo path, default path)
+_REPOS = {
+    "remy_ai": ("REMY_AI_REPO", "~/orca/workspaces/remy_ai/featherduster"),
+    "remy_api": ("REMY_API_REPO", "~/orca/workspaces/remy_api/silverside"),
+}
+_REF = "origin/main"
+_REF_MAX_AGE_SECONDS = 24 * 60 * 60
 
 
 @dataclass(frozen=True)
@@ -150,3 +161,112 @@ def _split_top_level(text: str) -> list[str]:
             start = i + 1
     parts.append(text[start:])
     return [part.strip() for part in parts if part.strip()]
+
+
+@dataclass(frozen=True)
+class _Target:
+    """One stamp to check: a project's repo, the commit it was verified at, and the paths it covers."""
+
+    project: str
+    commit: str
+    covers: list[str]
+    suffix: str  # appended to the output line, to tell a rule's per-project entries apart
+
+
+class _BadDoc(ValueError):
+    """The front matter parsed, but does not describe a checkable stamp."""
+
+
+def _targets(is_rule: bool, front_matter: dict[str, object]) -> list[_Target]:
+    """The stamps a file asks us to check. Empty means the file has nothing to check."""
+    if is_rule:
+        implemented = front_matter.get("implemented_in", {})
+        if not isinstance(implemented, dict):
+            raise _BadDoc("'implemented_in' must be a mapping")
+        found = []
+        for project, entry in implemented.items():
+            if not isinstance(entry, dict) or not entry.get("paths"):
+                continue  # nothing implemented for this project yet
+            paths = entry["paths"]
+            if not isinstance(paths, list):
+                raise _BadDoc(f"'paths' for {project} must be a list")
+            found.append(_Target(project, str(entry.get("commit", "")), paths, f" [{project}]"))
+        return found
+
+    commit = front_matter.get("commit")
+    if not commit:
+        return []
+    project = front_matter.get("project")
+    covers = front_matter.get("covers", [])
+    if not isinstance(project, str) or not project:
+        raise _BadDoc("a stamped doc needs a 'project'")
+    if not isinstance(covers, list):
+        raise _BadDoc("'covers' must be a list")
+    return [_Target(project, str(commit), covers, "")]
+
+
+def _ref_is_old(repo: Path) -> bool:
+    committed = _git(repo, "log", "-1", "--format=%ct", _REF)
+    if committed.returncode != 0 or not committed.stdout.strip().isdigit():
+        return False
+    return time.time() - int(committed.stdout.strip()) > _REF_MAX_AGE_SECONDS
+
+
+def main(argv: list[str] | None = None, root: Path | None = None) -> int:
+    argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0]).parse_args(argv)
+    root = root or Path(__file__).resolve().parent.parent
+
+    files = sorted(root.glob("projects/**/*.md")) + sorted(root.glob("rules/*.md"))
+    counts = {"fresh": 0, "stale": 0, "error": 0, "skipped": 0}
+    hinted_repos: set[Path] = set()
+    explained_projects: set[str] = set()
+
+    for path in files:
+        rel = path.relative_to(root).as_posix()
+        is_rule = path.parent.name == "rules" and path.name.startswith("R-")
+        try:
+            targets = _targets(is_rule, parse_front_matter(path.read_text()))
+        except (FrontMatterError, _BadDoc) as problem:
+            print(f"error: {rel}: {problem}")
+            counts["error"] += 1
+            continue
+
+        if not targets:
+            print(f"skipped (no stamp): {rel}")
+            counts["skipped"] += 1
+            continue
+
+        for target in targets:
+            if target.project not in _REPOS:
+                print(f"error: {rel}: unknown project {target.project!r}")
+                counts["error"] += 1
+                continue
+
+            env_var, default = _REPOS[target.project]
+            repo = Path(os.environ.get(env_var) or default).expanduser()
+            result = check_stamp(repo, target.commit, target.covers, _REF)
+
+            if result.status == "fresh":
+                print(f"fresh: {rel}{target.suffix}")
+                counts["fresh"] += 1
+            elif result.status == "stale":
+                print(f"stale ({result.changed} files): {rel}{target.suffix}")
+                counts["stale"] += 1
+            else:
+                print(f"{result.status}: {rel}{target.suffix}: {result.detail}")
+                counts["error"] += 1
+
+            if result.status == "missing-repo" and target.project not in explained_projects:
+                explained_projects.add(target.project)
+                print(f"  set {env_var} to the path of the {target.project} repo")
+            elif result.status != "missing-repo" and repo not in hinted_repos:
+                hinted_repos.add(repo)
+                if _ref_is_old(repo):
+                    print(f"hint: {_REF} in {repo} is more than a day old; run git fetch there")
+
+    print(", ".join(f"{counts[name]} {name}" for name in ("fresh", "stale", "error", "skipped")))
+    return 0 if counts["stale"] == 0 and counts["error"] == 0 else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

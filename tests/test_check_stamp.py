@@ -1,39 +1,7 @@
-import subprocess
-from pathlib import Path
-
 import pytest
 
 from check_docs import StampResult, check_stamp
-
-
-def git(repo: Path, *args: str) -> str:
-    result = subprocess.run(
-        ["git", "-C", str(repo), "-c", "user.name=test", "-c", "user.email=test@example.com",
-         "-c", "commit.gpgsign=false", *args],
-        check=True, capture_output=True, text=True,
-    )
-    return result.stdout.strip()
-
-
-def commit_all(repo: Path, message: str) -> str:
-    """Commit everything, move the local origin/main ref to it, return the sha."""
-    git(repo, "add", "-A")
-    git(repo, "commit", "-m", message)
-    sha = git(repo, "rev-parse", "HEAD")
-    git(repo, "update-ref", "refs/remotes/origin/main", sha)
-    return sha
-
-
-@pytest.fixture
-def repo(tmp_path: Path) -> tuple[Path, str]:
-    """A throwaway repo with one commit. Returns (path, first commit sha)."""
-    path = tmp_path / "project"
-    (path / "src").mkdir(parents=True)
-    git(path, "init", "-b", "main")
-    (path / "src" / "a.py").write_text("a = 1\n")
-    (path / "src" / "b.py").write_text("b = 1\n")
-    (path / "other.py").write_text("other = 1\n")
-    return path, commit_all(path, "initial")
+from git_helpers import commit_all, git
 
 
 def test_fresh_when_nothing_changed(repo):
