@@ -83,6 +83,16 @@ def test_bad_covers_path_never_existed(repo):
     assert "src/nope.py" in result.detail
 
 
+def test_empty_covers_is_an_error_not_a_whole_repo_diff(repo):
+    path, sha = repo
+    (path / "other.py").write_text("other = 2\n")
+    commit_all(path, "change something")
+
+    result = check_stamp(path, sha, [])
+
+    assert result.status == "bad-covers"
+
+
 @pytest.mark.parametrize("kind", ["absent", "not-a-git-repo"])
 def test_missing_repo(tmp_path, kind):
     path = tmp_path / "nowhere"

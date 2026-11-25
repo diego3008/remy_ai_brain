@@ -4,8 +4,53 @@ Stdlib only; run with `uv run scripts/check_docs.py`.
 """
 
 import re
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
 
 _COMMENT = re.compile(r"(^|\s)#.*$")
+
+
+@dataclass(frozen=True)
+class StampResult:
+    """Outcome of comparing a doc's stamped commit with the repo's current ref.
+
+    status is one of: fresh, stale, unknown-commit, bad-covers, missing-repo.
+    changed counts files under `covers` that differ between the stamp and the ref.
+    """
+
+    status: str
+    changed: int
+    detail: str
+
+
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", "-C", str(repo), *args], check=False, capture_output=True, text=True)
+
+
+def check_stamp(repo: Path, commit: str, covers: list[str], ref: str = "origin/main") -> StampResult:
+    if not repo.is_dir() or _git(repo, "rev-parse", "--git-dir").returncode != 0:
+        return StampResult("missing-repo", 0, f"{repo} is not a git repository")
+
+    # A value starting with '-' would be read by git as an option, never as a commit.
+    if commit.startswith("-") or _git(repo, "cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
+        return StampResult("unknown-commit", 0, f"commit {commit!r} not found in {repo}")
+
+    # With no pathspec, `git diff` would compare the whole repo, so an empty list is an error.
+    if not covers:
+        return StampResult("bad-covers", 0, "no covers listed")
+
+    for path in covers:
+        listed = _git(repo, "ls-tree", "-r", "--name-only", commit, "--", path)
+        if listed.returncode != 0 or not listed.stdout.strip():
+            return StampResult("bad-covers", 0, f"{path} does not exist at {commit}")
+
+    diff = _git(repo, "diff", "--name-only", f"{commit}..{ref}", "--", *covers)
+    if diff.returncode != 0:
+        return StampResult("unknown-commit", 0, f"cannot compare {commit} with {ref} in {repo}")
+
+    changed = len([line for line in diff.stdout.splitlines() if line.strip()])
+    return StampResult("stale" if changed else "fresh", changed, "")
 
 
 class FrontMatterError(ValueError):
