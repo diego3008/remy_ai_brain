@@ -6,6 +6,8 @@ Date: 2026-11-24 · Branch: `brain-restructuring` · Status: awaiting approval
 
 Hippocamp ("the brain") is the entry project for Remy AI. Today everything lives in one 358-line `AGENTS.md` that is loaded into every session and is a snapshot that drifts from the code.
 
+> **Update 2026-11-25:** the MCP server was dropped. Pieces 2 to 4 are now a global read-only subagent, `kevin`, in `~/.claude/agents/` (see `BRAIN-2` in `docs/backlog.md`). Where this doc says "MCP server" or "server", read "subagent".
+
 The end goal is an MCP server in hippocamp. The Claude working inside remy_ai or remy_api asks hippocamp for context ("what is the business rule for X?", "does the other project already have something for this?") while Diego builds a feature. This document covers only the first piece, the content the server will later serve.
 
 Full sequence, one piece at a time, each with its own design:

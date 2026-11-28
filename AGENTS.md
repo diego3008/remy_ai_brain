@@ -75,4 +75,4 @@ Rules live in `rules/` as `R-<n>-<slug>.md`, one per rule, each saying where eve
 
 ## The brain itself
 
-`scripts/check_docs.py` and its tests (`tests/`, run with `uv run --with pytest python -m pytest tests`) belong to this repo. An MCP server for the brain is planned (`BRAIN-2`): the Claude in each project would ask hippocamp for rules, docs and whether the other project already has something. Its design starts from `docs/superpowers/specs/2026-11-24-brain-restructuring-design.md`.
+`scripts/check_docs.py` and its tests (`tests/`, run with `uv run --with pytest python -m pytest tests`) belong to this repo. The brain is served to the other projects by a global read-only subagent, `kevin` (`~/.claude/agents/kevin.md`, `BRAIN-2`): the Claude in each Remy project calls it for rules, docs and whether a sibling repo already has something. The MCP server idea was dropped. Background in `docs/superpowers/specs/2026-11-24-brain-restructuring-design.md`.
