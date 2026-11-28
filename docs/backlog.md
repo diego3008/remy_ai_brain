@@ -42,7 +42,7 @@ Run one slice at a time and stop for review after each.
 |---|---|---|
 | BRAIN-2.1 Subagent exists | From a session in remy_ai or remy_api, asking for `kevin` returns a cited answer about a feature and says when a doc is stale | done (2026-11-26: asked what remy_ai does with `Order.thread_id`, it answered that remy_ai never touches it and cited `agent_client.py`, `order.py`, `orders.py`, and reported docs 20 fresh; citations re-checked by hand) |
 | BRAIN-2.2 Sibling overlap check | Asked "does remy_api already have X?" from remy_ai, it answers from sibling docs, live code search and rules, naming the source of each finding | done (2026-11-26: asked "can remy_ai's agent read menus?", it found `GET /menus` and `GET /dishes`, no caller in remy_ai, no rule, and the backlog items; endpoints and the empty remy_ai grep re-checked by hand) |
-| BRAIN-2.3 Project instructions | The project `AGENTS.md`/`CLAUDE.md` of remy_ai and remy_api tell their agents when to call `kevin` | doing (2026-11-28: section added and committed on branch `diego3008/call-kevin` in both repos, no PR yet; done once merged) |
+| BRAIN-2.3 Project instructions | The project `AGENTS.md` of remy_ai and remy_api tell their agents when to call `kevin` | doing (2026-11-28: section added and committed on branch `diego3008/call-kevin` in both repos, no PR yet; done once merged) |
 | BRAIN-2.4 Conventions | Decided with Diego: what project agents ask for, and whether they may propose rules back (Diego still decides every rule) | todo |
 
 ---
