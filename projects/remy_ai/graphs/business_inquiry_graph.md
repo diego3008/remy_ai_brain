@@ -1,13 +1,13 @@
 ---
 project: remy_ai
 covers: [src/graphs/business_inquiry_graph.py]
-commit: 9f1eae5
-taken: 2026-11-24
+commit: be39129
+taken: 2026-11-29
 ---
 
 # business_inquiry_graph
 
-The only subgraph today. It answers questions about the restaurant (hours, payment methods, delivery, parking, allergens, and so on) from a knowledge base instead of from the model's memory.
+The first subgraph (`graphs/menu_graph.md` is the second). It answers questions about the restaurant that rarely change and have no numbers (hours, payment methods, delivery, parking, allergens, and so on) from a knowledge base instead of from the model's memory. Questions about dishes, prices and availability go to `menu_inquiry` instead.
 
 ## Flow
 

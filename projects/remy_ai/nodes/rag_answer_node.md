@@ -1,8 +1,8 @@
 ---
 project: remy_ai
 covers: [src/nodes/rag_answer_node.py]
-commit: 9f1eae5
-taken: 2026-11-24
+commit: 1f5f7d8
+taken: 2026-11-30
 ---
 
 # rag_answer_node
@@ -20,7 +20,7 @@ The one node of the business-inquiry subgraph. It answers a customer's question 
 1. **Find the question:** `state["current_message"]`, unwrapped with `getattr(current, "content", current)` so it accepts a message object or a plain string. If that is blank, it falls back to `state["messages"][-1].content`.
 2. **Retrieve:** invoke the tool with the question.
 3. **Answer:** `PromptTemplate(BUSINESS_INQUIRY_PROMPT) | ChatOpenAI(model="gpt-6-luna")`, filled with `context` and `question`.
-4. **Return a partial update:** `{"messages": [answer], "retrieved_context": context, "current_flow": "business_inquiry"}`.
+4. **Return a partial update:** `{"messages": [answer], "retrieved_context": context}`. It no longer writes `current_flow`, which now means the flow in progress (`graphs/main_graph.md`).
 
 ## The prompt
 

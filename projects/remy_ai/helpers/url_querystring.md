@@ -1,8 +1,8 @@
 ---
 project: remy_ai
 covers: [src/helpers/url_querystring.py]
-commit: 9f1eae5
-taken: 2026-11-24
+commit: be39129
+taken: 2026-11-29
 ---
 
 # url_querystring
@@ -11,7 +11,7 @@ taken: 2026-11-24
 
 ## Why it exists
 
-It is prep for the planned direction of remy_ai calling remy_api's list endpoints, which take their filters as query parameters (for example `GET /api/v1/dishes?menu_id=3&business_id=1`; see `projects/connection.md`). A Pydantic model describes the filters, and this helper turns it into the URL. **Nothing calls it yet.**
+remy_api's list endpoints take their filters as query parameters (for example `GET /api/v1/dishes?menu_id=3&business_id=1`; see `projects/connection.md`). A Pydantic model describes the filters, and this helper turns it into the URL. **`helpers/remy_api_client.py` calls it** for every request (`helpers/remy_api_client.md`), with the models in `models/menu.md`.
 
 ## Behavior
 
@@ -23,5 +23,5 @@ It is prep for the planned direction of remy_ai calling remy_api's list endpoint
 
 ## Gotchas
 
-- Values are stringified by `urlencode`. Check how enums, dates and booleans come out before sending them to remy_api, whose filters are typed (`status`, `business_id`, `b_active`).
-- There are no tests for it in `tests/` at this commit.
+- Values are stringified by `urlencode`. A boolean becomes `True`, so the URL has `is_available=True`; remy_api reads that as true (Pydantic accepts it). Check enums and dates before sending them to remy_api, whose filters are typed (`status`, `business_id`, `b_active`).
+- It has no test of its own. `tests/test_remy_api_client.py` pins the URLs it builds for menus and dishes.
