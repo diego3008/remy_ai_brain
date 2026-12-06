@@ -16,7 +16,7 @@
 | What | Repo / path |
 |---|---|
 | Code + tests | remy_api, worktree `~/orca/workspaces/remy_api/silverside` |
-| This plan, test plan, `AGENTS.md` update | hippocamp (`~/orca/workspaces/remy_brain/hippocamp`) |
+| This plan, test plan, docs update | hippocamp (`~/orca/workspaces/remy_brain/hippocamp`) |
 
 Branch in remy_api: `diego3008/webhook-secret`, created from `origin/main` (local `main` may be behind). Never commit to `main`; open a PR.
 
@@ -53,7 +53,7 @@ Inputs and conditions the spec implies but that are easy to miss, most likely fi
 | `src/api/telegram.py` (modify) | remy_api | `verify_webhook_secret` dependency on the webhook route |
 | `tests/test_config.py` (extend: created by the assistant-ID fix, commit `c80054f`), `tests/test_webhook_registration.py`, `tests/test_webhook.py` (create) | remy_api | One test file per slice |
 | `docs/webhook-fix-notes.md` (modify) | remy_api | Secret section + one-off registration command |
-| `AGENTS.md` (modify) | hippocamp | Remove the "secret never checked" gap, note the header check |
+| `projects/remy_api/telegram-and-agent.md` (modify) | hippocamp | Remove the "secret not enforced" gap, note the header check |
 
 ---
 
@@ -135,7 +135,7 @@ This extracts existing logic (see `docs/webhook-fix-notes.md`) so it can be test
 
 **Files:**
 - Modify (remy_api): `docs/webhook-fix-notes.md`
-- Modify (hippocamp): `AGENTS.md` (Known gaps list and the Telegram webhook bullet under remy_api architecture)
+- Modify (hippocamp): `projects/remy_api/telegram-and-agent.md` (the "Known gaps" section and the webhook description), then re-stamp it
 
 **Interfaces:**
 - Consumes: Tasks 1–3 merged on `diego3008/webhook-secret`.
@@ -150,7 +150,7 @@ Steps marked **(human)** need real credentials; the agent prepares text and the 
     --data-urlencode "secret_token=${TELEGRAM_WEBHOOK_SECRET}"
   ```
   Omitting `allowed_updates` keeps the previously registered list. Call it once: Telegram rate-limits `setWebhook`.
-- [ ] **Step 2: Update `AGENTS.md`** in hippocamp: remove the "`TELEGRAM_WEBHOOK_SECRET` is loaded but never passed…" gap bullet; state in the webhook bullet that the header is verified (403 on mismatch).
+- [ ] **Step 2: Update `projects/remy_api/telegram-and-agent.md`** in hippocamp: remove the "webhook secret is not enforced" gap; state in the webhook description that the header is verified (403 on mismatch); update its `commit` stamp.
 - [ ] **Step 3 (human): Pre-flight.** Confirm the secret in the real `.env` passes Task 1's rule (start the app once or run `uv run python -c "from src.config import get_settings; get_settings()"`). Fixes M-1.
 - [ ] **Step 4 (human): Register BEFORE deploying enforcement.** Run the curl above. Expect `{"ok":true,"result":true,...}` (M-2). Old code ignores the header, so there is no downtime.
 - [ ] **Step 5 (human): Deploy / restart** the branch, then verify against the real URL (tunnel or host):
@@ -158,12 +158,12 @@ Steps marked **(human)** need real credentials; the agent prepares text and the 
   - M-4: same request plus `-H "X-Telegram-Bot-Api-Secret-Token: $TELEGRAM_WEBHOOK_SECRET"` → `200` (a payload without a message is ignored, so no agent run or cost).
   - M-5: send the bot a real message and check the server log shows the update was processed. If there is no reply but the log shows 200, check `LANGGRAPH_ASSISTANT_ID` (known mismatch with `main_graph`); that is a separate problem from the secret.
 - [ ] **Step 6: Rollback note** (already in the docs from Step 1): reverting the deploy is enough; the registered secret is harmless to old code.
-- [ ] **Step 7: Commit** remy_api docs (`git commit -m "Document Telegram webhook secret and one-off registration"`) and the hippocamp `AGENTS.md` change separately in its own repo.
+- [ ] **Step 7: Commit** remy_api docs (`git commit -m "Document Telegram webhook secret and one-off registration"`) and the hippocamp docs change separately in its own repo.
 
 ---
 
 ## Self-review (done)
 
-- **Spec coverage:** header check (T3), registration with secret (T2), format validation (T1), option A manual registration + docs + `AGENTS.md` update (T4). Every Review Focus line has a case ID and an owning task.
+- **Spec coverage:** header check (T3), registration with secret (T2), format validation (T1), option A manual registration + docs update (T4). Every Review Focus line has a case ID and an owning task.
 - **Type consistency:** `ensure_webhook_registered(bot, webhook_url, secret_token) -> bool` and `verify_webhook_secret` are named identically wherever they appear. Test names match the case IDs in `test-plan.md`.
 - **Proportion:** four tasks, each a vertical slice (config boundary, startup, request, rollout) that can be reviewed and merged on its own. The only deliberate refactor is the extraction in Task 2, done for testability.

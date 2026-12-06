@@ -1,7 +1,14 @@
+---
+project: remy_api
+covers: [src/models]
+commit: f6f3b6b
+taken: 2026-11-24
+---
+
 # remy_api — Database diagram
 
 Entity-relationship diagram of the SQLAlchemy models in `remy_api/src/models/`.
-Snapshot taken 2026-11-18 from `origin/main` (`src/models` identical to the `diego3008/fix-assistant-id` worktree).
+Snapshot taken 2026-11-24 from `origin/main` at `f6f3b6b`; compared column by column with the models.
 Re-check the models before relying on it: schema changes ship with an Alembic migration.
 
 ```mermaid
