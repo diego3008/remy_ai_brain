@@ -40,6 +40,12 @@ Details of each half: `projects/remy_api/telegram-and-agent.md` and `projects/re
 | Output | The last message with `type == "ai"` and non-empty content in the final state | remy_api `_extract_reply` |
 | Order link | `Order.thread_id` is a plain string (no foreign key) pointing at the LangGraph thread that produced the order, and `GET /api/v1/orders?thread_id=` filters on it | remy_api `src/models/order.py` |
 
+## The webapp is a second caller of remy_api (in progress, `BRAIN-4`)
+
+The webapp (`~/remy-restaurant-concierge`) reads orders for its dashboard from remy_api's REST API, from its own server side (`src/lib/remy-api.server.ts`), never from the browser and never from the database. It uses `GET /api/v1/businesses/{id}`, `/orders?business_id=` and `/customers?business_id=`, pages 200 at a time, and reads `REMY_API_URL` and `REMY_BUSINESS_ID` (no login yet). Until `BRAIN-4.1` is merged this lives only on the branch `diego3008/dashboard-from-remy-api`.
+
+**When remy_api changes** an order, customer or business field, an enum value (`OrderStatus`, `Channel`, `Fulfillment`) or the pagination limit, check `src/lib/remy-api.server.ts` and `src/lib/order-labels.ts` in the webapp: the webapp validates remy_api's answers and shows an error when the shape changes. remy_api timestamps have no offset and the webapp reads them as UTC (`BRAIN-4.6` settles this).
+
 ## What the agent does not know yet
 
 remy_ai receives the customer's text and nothing else: not the Telegram chat id, the user, the business, or any customer record. It also has no tools, so the order categories (`new_order`, `order_change`, `confirmation`, `decline`) are classified and then answered like small talk.
