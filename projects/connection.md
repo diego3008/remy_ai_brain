@@ -40,9 +40,11 @@ Details of each half: `projects/remy_api/telegram-and-agent.md` and `projects/re
 | Output | The last message with `type == "ai"` and non-empty content in the final state | remy_api `_extract_reply` |
 | Order link | `Order.thread_id` is a plain string (no foreign key) pointing at the LangGraph thread that produced the order, and `GET /api/v1/orders?thread_id=` filters on it | remy_api `src/models/order.py` |
 
-## The webapp is a second caller of remy_api (in progress, `BRAIN-4`)
+## The webapp is a second caller of remy_api (`BRAIN-4`, `BRAIN-5`)
 
-The webapp (`~/remy-restaurant-concierge`) reads orders for its dashboard from remy_api's REST API, from its own server side (`src/lib/remy-api.server.ts`), never from the browser and never from the database. It uses `GET /api/v1/businesses/{id}`, `/orders?business_id=` and `/customers?business_id=`, pages 200 at a time, and reads `REMY_API_URL` and `REMY_BUSINESS_ID` (no login yet). Until `BRAIN-4.1` is merged this lives only on the branch `diego3008/dashboard-from-remy-api`.
+The webapp (`~/remy-restaurant-concierge`) calls remy_api's REST API from its own server side (`src/lib/remy-api.server.ts`), never from the browser. The dashboard reads `GET /api/v1/businesses/{id}`, `/orders`, `/customers` and `/dishes` (the lists filtered by `business_id`, 200 at a time) and changes a status with `GET` and `PATCH /orders/{id}`. The admin page lists, reads and creates businesses, and deletes one only to undo a failed restaurant creation. It needs `REMY_API_URL`; the business comes from the signed-in user. `/api/v1` has no authentication, so remy_api stays private.
+
+**The one direct database use is sign-in.** Better Auth in the webapp connects to remy_api's Postgres (`AUTH_DATABASE_URL`) and reads and writes the `auth` schema. remy_api owns those tables through Alembic (`a3f9d2c81b47`, `b7d4e91f6a20`) and has no models or endpoints for them. A change to them must be checked against the webapp's `src/lib/auth.server.ts`, `access.server.ts` and `restaurants.server.ts`. Whether this is a permanent exception to `BRAIN-4` decision 1 is not decided.
 
 **When remy_api changes** an order, customer or business field, an enum value (`OrderStatus`, `Channel`, `Fulfillment`) or the pagination limit, check `src/lib/remy-api.server.ts` and `src/lib/order-labels.ts` in the webapp: the webapp validates remy_api's answers and shows an error when the shape changes. remy_api timestamps have no offset and the webapp reads them as UTC (`BRAIN-4.6` settles this).
 
