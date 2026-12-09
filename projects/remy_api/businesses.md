@@ -31,6 +31,8 @@ The standard five from `routes-common.md`. List filter: `b_active`. `BusinessCre
 
 `DELETE` is a Core delete, so the database decides: menus and customers cascade (and dishes under the menus), while **any existing order for the business blocks the delete with 409** (`ondelete="RESTRICT"` on `orders.business_id`).
 
+The webapp's restaurant (`auth.organization`, `metadata.remyBusinessId`) has no foreign key to the business, so deleting a business leaves that organization and its memberships pointing at nothing.
+
 ## Notes
 
 - A business's `timezone` is stored but no code reads it yet; opening hours live in remy_ai's knowledge base, not here.

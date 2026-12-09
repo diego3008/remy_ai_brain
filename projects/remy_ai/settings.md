@@ -24,7 +24,7 @@ Environment variables remy_ai needs to call remy_api. `langgraph.json` already l
 
 ## Why `BUSINESS_ID` is a setting
 
-The graph gets only the message text from remy_api, no business and no chat id (`projects/connection.md`). Diego chose option A in `docs/brain-3/plan.md` (D9): one business per deployment, the same stance as the webapp's `REMY_BUSINESS_ID`. Option B, remy_api passing `config.configurable.business_id`, is kept for slice 3.2.
+The graph gets only the message text from remy_api, no business and no chat id (`projects/connection.md`). Diego chose option A in `docs/brain-3/plan.md` (D9): one business per deployment. Option B, remy_api passing `config.configurable.business_id`, is kept for slice 3.2.
 
 ## Gotchas
 

@@ -60,6 +60,7 @@ remy_api/
 - **Layered:** routes (HTTP and business rules) → schemas (Pydantic contracts) → models (ORM) → `db` (async session). There is no service or repository layer; domain rules live in the route modules (for example `_build_item` and `_check_delivery_address` in `orders.py`).
 - **Two routers** are mounted in `main.py`: `telegram_router` (`/webhook`) and `api_router` (`/api/v1`), plus `GET /health`.
 - **Domain model:** `Businesses 1─* Menu 1─* Dish`, and `Businesses 1─* Customer 1─* Order 1─* OrderItem *─1 Dish` (diagram in `erd.md`).
+- **Sign-in tables:** the database also has an `auth` schema owned by remy_api's migrations and used only by the webapp (Better Auth). No route reads it, and `/api/v1` has no authentication (`erd.md`).
 - **The database owns delete behavior** (`ON DELETE CASCADE` or `RESTRICT`), and a RESTRICT violation is a 409.
 - **Cached singletons** through `@lru_cache`: `get_settings`, `get_engine`, `get_sessionmaker`, `get_agent_client`.
 
