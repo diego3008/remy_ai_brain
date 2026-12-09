@@ -1,5 +1,7 @@
 # Webapp on remy_api: Slice BRAIN-4.1 Plan (dashboard reads orders from remy_api)
 
+> **Update 2026-12-08:** this plan describes slices 4.1 and 4.3 as built. Since then the dashboard requires a sign-in (Better Auth, BRAIN-5), the business comes from the signed-in user instead of `REMY_BUSINESS_ID`, and sign-in uses remy_api's Postgres directly (`auth` schema).
+
 > **Execution rule:** run ONE slice at a time and stop for Diego's review after each. This file plans BRAIN-4.1 only; the other slices (4.2 to 4.7) are in `docs/backlog.md` and get their own task section here when they start.
 
 **Goal:** the webapp dashboard lists the orders of one business, fetched from remy_api, showing remy_api's statuses and channels correctly.
